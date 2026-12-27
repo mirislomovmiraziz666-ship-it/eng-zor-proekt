@@ -1189,6 +1189,12 @@ function updateFightHud() {
   const eR = enemy.ranged ? 1 - clamp(enemy.rangedCd / enemy.ranged.cooldown, 0, 1) : 1;
   $("eRangedBar").style.width = `${eR * 100}%`;
 
+  // Sync mobile touch button states
+  const tcMagic = document.querySelector(".tc-magic");
+  if (tcMagic) tcMagic.classList.toggle("ready", player.magicCharge >= 100);
+  const tcRanged = document.querySelector(".tc-ranged");
+  if (tcRanged) tcRanged.classList.toggle("cooldown", player.rangedCd > 0);
+
   $("timerDisplay").textContent = String(Math.ceil(activeFight.timer)).padStart(2, "0");
 
   if (player.combo >= 2) {
@@ -1867,6 +1873,114 @@ document.querySelectorAll(".slot-btn").forEach((btn) => {
     currentSlot = btn.dataset.slot;
     renderArmory();
   });
+});
+
+// ======================================================
+// MOBILE LANDSCAPE & TOUCH CONTROLS
+// ======================================================
+const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+let touchEnabled = isCoarsePointer || ("ontouchstart" in window && navigator.maxTouchPoints > 0);
+
+function syncTouchControlsVisibility() {
+  const tc = $("touchControls");
+  if (!tc) return;
+  tc.classList.toggle("hidden", !touchEnabled);
+  const hint = document.querySelector(".hud-bottom-hint");
+  if (hint) hint.style.display = touchEnabled ? "none" : "";
+}
+
+syncTouchControlsVisibility();
+
+$("btnTouchToggle").addEventListener("click", () => {
+  touchEnabled = !touchEnabled;
+  syncTouchControlsVisibility();
+});
+
+$("btnFullscreen").addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
+        await window.screen.orientation.lock("landscape").catch(() => {});
+      }
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch {}
+});
+
+$("btnDismissRotate").addEventListener("click", () => {
+  $("rotateOverlay").classList.add("dismissed");
+});
+
+const DIR_KEY_MAP = {
+  left: "KeyA",
+  right: "KeyD",
+  up: "KeyW",
+  down: "KeyS"
+};
+
+const ACTION_KEY_MAP = {
+  weapon: "KeyJ",
+  kick: "KeyK",
+  ranged: "KeyL",
+  magic: "KeyU",
+  dash: "ShiftLeft"
+};
+
+document.querySelectorAll(".tc-dpad .tc-btn").forEach((btn) => {
+  const keyCode = DIR_KEY_MAP[btn.dataset.dir];
+  const press = (e) => {
+    e.preventDefault();
+    sfx.ensure();
+    keys[keyCode] = true;
+    btn.classList.add("active");
+    if (btn.setPointerCapture) {
+      try { btn.setPointerCapture(e.pointerId); } catch {}
+    }
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[keyCode] = false;
+    btn.classList.remove("active");
+  };
+  btn.addEventListener("pointerdown", press);
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("lostpointercapture", release);
+});
+
+document.querySelectorAll(".tc-actions .tc-btn").forEach((btn) => {
+  const keyCode = ACTION_KEY_MAP[btn.dataset.action];
+  const press = (e) => {
+    e.preventDefault();
+    sfx.ensure();
+    btn.classList.add("active");
+    if (screen === "fight" && activeFight && activeFight.phase === "fighting") {
+      handlePlayerActionKey(keyCode);
+    }
+  };
+  const release = (e) => {
+    e.preventDefault();
+    btn.classList.remove("active");
+  };
+  btn.addEventListener("pointerdown", press);
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+});
+
+// Auto-enable touch controls on first real touch
+window.addEventListener("touchstart", () => {
+  if (!touchEnabled) {
+    touchEnabled = true;
+    syncTouchControlsVisibility();
+  }
+}, { once: true, passive: true });
+
+// Clear stuck directional keys if window loses focus
+window.addEventListener("blur", () => {
+  keys = {};
+  document.querySelectorAll(".tc-btn.active").forEach((b) => b.classList.remove("active"));
 });
 
 requestAnimationFrame(mainLoop);

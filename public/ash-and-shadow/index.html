@@ -2,7 +2,11 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#060609" />
   <title>ASH &amp; SHADOW — Пепел и Тень</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -63,6 +67,8 @@
           <div id="timerDisplay" class="timer-box">99</div>
           <div id="modeBadge" class="mode-badge">ТУРНИР</div>
           <div class="hud-mini-btns">
+            <button id="btnTouchToggle" class="icon-btn" title="Сенсорные кнопки">🎮</button>
+            <button id="btnFullscreen" class="icon-btn" title="Полный экран">⛶</button>
             <button id="btnMute" class="icon-btn" title="Звук">🔊</button>
             <button id="btnPause" class="icon-btn" title="Пауза / В додзё">✕</button>
           </div>
@@ -100,6 +106,22 @@
       <div id="announceBox" class="announce-box hidden">
         <div id="announceText" class="announce-text">РАУНД 1</div>
         <div id="announceSub" class="announce-sub"></div>
+      </div>
+
+      <div id="touchControls" class="touch-controls hidden">
+        <div class="tc-dpad">
+          <button class="tc-btn tc-up" data-dir="up" aria-label="Прыжок">▲</button>
+          <button class="tc-btn tc-left" data-dir="left" aria-label="Назад">◀</button>
+          <button class="tc-btn tc-right" data-dir="right" aria-label="Вперёд">▶</button>
+          <button class="tc-btn tc-down" data-dir="down" aria-label="Присед">▼</button>
+        </div>
+        <div class="tc-actions">
+          <button class="tc-btn tc-magic" data-action="magic" aria-label="Магия"><span>🔥</span><small>МАГИЯ</small></button>
+          <button class="tc-btn tc-ranged" data-action="ranged" aria-label="Бросок"><span>✦</span><small>БРОСОК</small></button>
+          <button class="tc-btn tc-dash" data-action="dash" aria-label="Рывок"><span>⇥</span><small>РЫВОК</small></button>
+          <button class="tc-btn tc-kick" data-action="kick" aria-label="Нога"><span>🦶</span><small>НОГА</small></button>
+          <button class="tc-btn tc-weapon" data-action="weapon" aria-label="Удар"><span>⚔</span><small>УДАР</small></button>
+        </div>
       </div>
 
       <div class="hud-bottom-hint">
@@ -290,6 +312,15 @@
           <button id="btnResNext" class="btn btn-primary">Дальше</button>
           <button id="btnResHub" class="btn btn-ghost">В додзё</button>
         </div>
+      </div>
+    </div>
+    <!-- Rotate to Landscape Prompt (Mobile Portrait) -->
+    <div id="rotateOverlay" class="rotate-overlay">
+      <div class="rotate-card">
+        <div class="rotate-icon">📱</div>
+        <h2>Поверни телефон горизонтально</h2>
+        <p>В горизонтальном режиме удобно драться двумя большими пальцами!</p>
+        <button id="btnDismissRotate" class="btn btn-ghost btn-sm">Продолжить так</button>
       </div>
     </div>
   </div>
