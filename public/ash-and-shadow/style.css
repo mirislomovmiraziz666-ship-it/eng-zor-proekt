@@ -628,6 +628,9 @@ html, body {
 }
 
 .tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 10px 18px;
   background: transparent;
   border: none;
@@ -636,6 +639,40 @@ html, body {
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
+}
+
+.coin-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #d97706);
+  box-shadow: 0 0 8px rgba(240, 180, 76, 0.7);
+  display: inline-block;
+}
+
+.shard-dot {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f0abfc, #9333ea);
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.75);
+  display: inline-block;
+}
+
+.act-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: #16141f;
+  background-size: cover;
+  background-position: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
 }
 
 .tab-btn.active {
@@ -665,12 +702,17 @@ html, body {
 }
 
 .act-chip {
+  position: relative;
+  overflow: hidden;
   padding: 10px 8px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--panel-2);
+  background-size: cover;
+  background-position: center;
   cursor: pointer;
   text-align: center;
+  text-shadow: 0 1px 6px #000;
   transition: border-color 0.15s, transform 0.12s;
 }
 
@@ -697,17 +739,8 @@ html, body {
 .ac-name { font-size: 13px; font-weight: 800; margin-top: 2px; }
 .ac-status { font-size: 10px; margin-top: 4px; color: var(--gold); }
 
-.act-hero {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: linear-gradient(120deg, rgba(224, 58, 62, 0.16), rgba(20, 18, 28, 0.92));
-  margin-bottom: 14px;
-  flex-wrap: wrap;
+.act-hero-old-skip {
+  display: none;
 }
 
 .act-hero-kicker {

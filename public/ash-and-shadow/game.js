@@ -783,8 +783,8 @@ function finishMatch(playerWon) {
       grantXp(40 + wave * 18);
       persistSave();
       showResult(true, `ВОЛНА ${wave} ПРОЙДЕНА`, [
-        `+${45 + wave * 22 * act.id} 💰`,
-        `+${3 + Math.floor(wave * 1.4)} ◆`,
+        `+${45 + wave * 22 * act.id} монет`,
+        `+${3 + Math.floor(wave * 1.4)} осколков`,
         `ХП восстановлено: ${healBack}/${player.maxHp}`
       ], "Следующая волна", () => startFight("survival", { wave: wave + 1, carryHp: healBack }));
       return;
@@ -832,7 +832,7 @@ function finishMatch(playerWon) {
     save.coins += coins;
     save.shards += shards;
     const leveled = grantXp(xp);
-    rewards.unshift(`+${coins} 💰`, `+${shards} ◆`, `+${xp} Опыта`);
+    rewards.unshift(`+${coins} монет`, `+${shards} осколков`, `+${xp} опыта`);
     if (leveled) rewards.push(`НОВЫЙ УРОВЕНЬ: ${save.level}!`);
     persistSave();
     sfx.playBuy();
@@ -841,7 +841,7 @@ function finishMatch(playerWon) {
     const consolation = 20 * act.id;
     save.coins += consolation;
     persistSave();
-    showResult(false, "ТЫ ПОТЕРПЕЛ ПОРАЖЕНИЕ", [`+${consolation} 💰`, "Прокачай снаряжение в Арсенале"], "Реванш", () => startFight(f.mode));
+    showResult(false, "ТЫ ПОТЕРПЕЛ ПОРАЖЕНИЕ", [`+${consolation} монет`, "Прокачай снаряжение в Арсенале"], "Реванш", () => startFight(f.mode));
   }
 }
 
@@ -1208,9 +1208,63 @@ function updateFightHud() {
 // ======================================================
 // RENDERER
 // ======================================================
+// ======================================================
+// ARENA BACKGROUND IMAGES
+// ======================================================
+const BG_IMAGES = {};
+const ACT_BG_FILES = {
+  rain: "assets/act5_storm.jpg",
+  bamboo: "assets/act2_bamboo.jpg",
+  forge: "assets/act3_forge.jpg",
+  ice: "assets/act4_ice.jpg",
+  storm: "assets/act5_storm.jpg",
+  catacomb: "assets/act6_catacomb.jpg",
+  void: "assets/act7_void.jpg"
+};
+
+Object.entries(ACT_BG_FILES).forEach(([theme, src]) => {
+  const img = new Image();
+  img.src = src;
+  BG_IMAGES[theme] = img;
+});
+
+const ICON_SOUND_ON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>`;
+const ICON_SOUND_OFF = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>`;
+const ICON_LOCK = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+const ICON_CROWN = `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" style="vertical-align:-2px"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4z"/></svg>`;
+
 function renderBackground(theme, dt) {
   bgTime += dt;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
+  const bgImg = BG_IMAGES[theme];
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+    // Cover-fit image into 1280x720 canvas
+    const imgRatio = bgImg.naturalWidth / bgImg.naturalHeight;
+    const canvasRatio = W / H;
+    let dw = W, dh = H, dx = 0, dy = 0;
+    if (imgRatio > canvasRatio) {
+      dw = H * imgRatio;
+      dx = (W - dw) / 2;
+    } else {
+      dh = W / imgRatio;
+      dy = (H - dh) / 2;
+    }
+    ctx.drawImage(bgImg, dx, dy, dw, dh);
+    if (theme === "rain") {
+      ctx.fillStyle = "rgba(12, 24, 48, 0.36)";
+      ctx.fillRect(0, 0, W, H);
+    }
+    // Subtle dark vignette at bottom so silhouettes pop clearly
+    const v = ctx.createLinearGradient(0, GROUND_Y - 110, 0, H);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(6,5,10,0.68)");
+    ctx.fillStyle = v;
+    ctx.fillRect(0, GROUND_Y - 110, W, H - (GROUND_Y - 110));
+    if (activeFight?.challenge?.id === "lava") {
+      ctx.fillStyle = "rgba(251, 146, 60, 0.72)";
+      ctx.fillRect(0, GROUND_Y, W, 4);
+    }
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
 
   if (theme === "rain") {
     g.addColorStop(0, "#10172b");
@@ -1317,6 +1371,7 @@ function renderBackground(theme, dt) {
   ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
   ctx.fillStyle = activeFight?.challenge?.id === "lava" ? "rgba(251, 146, 60, 0.65)" : "rgba(255, 255, 255, 0.14)";
   ctx.fillRect(0, GROUND_Y, W, 3);
+  } // end fallback procedural background
 
   // Ambient particles (rain, snow, embers, leaves)
   ctx.save();
@@ -1678,11 +1733,13 @@ function renderHub() {
     const locked = a.id > save.unlockedAct;
     const ap = save.actProgress[a.id];
     const active = a.id === save.selectedAct;
+    const bgFile = ACT_BG_FILES[a.theme];
+    const bgStyle = bgFile ? `style="background-image: linear-gradient(rgba(10,10,16,0.58), rgba(10,10,16,0.84)), url('${bgFile}')"` : "";
     return `
-      <div class="act-chip ${active ? "active" : ""} ${locked ? "locked" : ""} ${ap.bossBeaten ? "beaten" : ""}" data-act="${a.id}">
+      <div class="act-chip ${active ? "active" : ""} ${locked ? "locked" : ""} ${ap.bossBeaten ? "beaten" : ""}" data-act="${a.id}" ${bgStyle}>
         <div class="ac-num">АКТ ${a.id}</div>
         <div class="ac-name">${a.name.split(" ")[0]}</div>
-        <div class="ac-status">${locked ? "🔒" : ap.bossBeaten ? "👑 ПРОЙДЕН" : `${ap.guards}/3 страж.`}</div>
+        <div class="ac-status">${locked ? ICON_LOCK : ap.bossBeaten ? `${ICON_CROWN} ПРОЙДЕН` : `${ap.guards}/3 страж.`}</div>
       </div>`;
   }).join("");
 
@@ -1701,6 +1758,10 @@ function renderHub() {
   $("actKicker").textContent = `АКТ ${act.id}${save.interlude ? " • ИНТЕРЛЮДИЯ" : ""}`;
   $("actBossTitle").textContent = act.boss.name;
   $("actDesc").textContent = act.desc;
+  const heroBg = ACT_BG_FILES[act.theme];
+  if (heroBg) {
+    $("actHero").style.backgroundImage = `linear-gradient(105deg, rgba(12,10,18,0.86) 0%, rgba(12,10,18,0.42) 100%), url('${heroBg}')`;
+  }
   const totalDone = prog.tournament + prog.guards + prog.challenges + (prog.bossBeaten ? 1 : 0);
   $("actProgressBadge").textContent = `Прогресс акта: ${totalDone} / 13`;
 
@@ -1771,10 +1832,10 @@ function renderArmory() {
         </div>
         <div class="gi-actions">
           ${isOwned ? `
-            <button class="btn btn-gold btn-sm js-upg" data-id="${item.id}" data-cost="${upCost}" ${save.coins < upCost ? "disabled" : ""}>▲ ${upCost} 💰</button>
+            <button class="btn btn-gold btn-sm js-upg" data-id="${item.id}" data-cost="${upCost}" ${save.coins < upCost ? "disabled" : ""}>▲ ${upCost}</button>
             <button class="btn ${isEq ? "btn-teal" : "btn-ghost"} btn-sm js-eq" data-id="${item.id}" ${isEq ? "disabled" : ""}>${isEq ? "Надето" : "Надеть"}</button>
           ` : `
-            <button class="btn btn-primary btn-sm js-buy" data-id="${item.id}" ${lockedByAct || save.coins < item.cost ? "disabled" : ""}>${lockedByAct ? `Акт ${item.act}` : `Купить ${item.cost} 💰`}</button>
+            <button class="btn btn-primary btn-sm js-buy" data-id="${item.id}" ${lockedByAct || save.coins < item.cost ? "disabled" : ""}>${lockedByAct ? `Акт ${item.act}` : `Купить ${item.cost}`}</button>
           `}
         </div>
       </div>`;
@@ -1840,9 +1901,9 @@ $("btnResHub").addEventListener("click", () => openHub());
 $("btnPause").addEventListener("click", () => openHub());
 
 function syncMuteIcon() {
-  const icon = sfx.muted ? "🔇" : "🔊";
-  $("btnMute").textContent = icon;
-  $("btnHubMute").textContent = icon;
+  const icon = sfx.muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+  $("btnMute").innerHTML = icon;
+  $("btnHubMute").innerHTML = icon;
 }
 $("btnMute").addEventListener("click", () => { sfx.toggleMute(); syncMuteIcon(); });
 $("btnHubMute").addEventListener("click", () => { sfx.toggleMute(); syncMuteIcon(); });
