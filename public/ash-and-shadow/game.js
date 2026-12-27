@@ -630,6 +630,17 @@ function startFight(mode, options = {}) {
       style: save.interlude ? "ЗАТМЕНИЕ" : "БОСС"
     };
     roundsToWin = 2;
+  } else if (mode === "practice") {
+    enemyConfig = {
+      name: "Манекен Додзё",
+      weapon: findById(WEAPONS, "fists"),
+      magic: findById(MAGICS, "fireball"),
+      hp: 9999,
+      atk: 0,
+      ai: 0,
+      style: "ТЕСТ"
+    };
+    roundsToWin = 1;
   }
 
   activeFight = {
@@ -639,12 +650,13 @@ function startFight(mode, options = {}) {
     round: 1,
     pWins: 0,
     eWins: 0,
-    timer: 99,
-    phase: "intro",
-    phaseTimer: 1.5,
+    timer: mode === "practice" ? 999 : 99,
+    phase: mode === "practice" ? "fighting" : "intro",
+    phaseTimer: mode === "practice" ? 0 : 1.5,
     challenge,
     wave: options.wave || 1,
     carryHp: options.carryHp ?? null,
+    testWeaponId: options.testWeaponId || save.equipped.weapon,
     enemyConfig
   };
 
@@ -661,7 +673,15 @@ function startFight(mode, options = {}) {
   $("pLevelBadge").textContent = `Ур. ${save.level}`;
   $("eName").textContent = enemyConfig.name.toUpperCase();
   $("eStyleBadge").textContent = enemyConfig.style;
-  $("modeBadge").textContent = mode === "boss" ? `АКТ ${act.id} • БОСС` : enemyConfig.style;
+  $("modeBadge").textContent = mode === "practice" ? "ТЕСТ ОРУЖИЯ" : mode === "boss" ? `АКТ ${act.id} • БОСС` : enemyConfig.style;
+
+  if (mode === "practice") {
+    $("practiceBar").classList.remove("hidden");
+    renderPracticeBar();
+    hideAnnounce();
+  } else {
+    $("practiceBar").classList.add("hidden");
+  }
 
   if (challenge) {
     $("modBanner").textContent = `ПРАВИЛО: ${challenge.title.toUpperCase()} — ${challenge.desc}`;
@@ -671,14 +691,18 @@ function startFight(mode, options = {}) {
   }
 
   renderRoundDots();
-  showAnnounce(`РАУНД ${activeFight.round}`, act.name.toUpperCase());
-  sfx.playGong();
+  if (mode !== "practice") {
+    showAnnounce(`РАУНД ${activeFight.round}`, act.name.toUpperCase());
+    sfx.playGong();
+  }
 }
 
 function setupRound(pStats = computePlayerStats()) {
   const act = activeFight.act;
   const challenge = activeFight.challenge;
-  const pWeapon = challenge?.id === "bare" ? findById(WEAPONS, "fists") : pStats.weapon;
+  const pWeapon = activeFight.mode === "practice"
+    ? findById(WEAPONS, activeFight.testWeaponId || save.equipped.weapon)
+    : challenge?.id === "bare" ? findById(WEAPONS, "fists") : pStats.weapon;
 
   player = createFighter({
     id: "player",
@@ -1011,6 +1035,16 @@ function updatePlayerControl(f, opp, dt) {
 }
 
 function updateEnemyAI(f, opp, dt) {
+  if (activeFight?.mode === "practice") {
+    f.vx = 0;
+    f.state = f.onGround ? "idle" : "jump";
+    if (f.hp < f.maxHp * 0.25) {
+      f.hp = f.maxHp;
+      f.hpTrail = f.maxHp;
+      addFloatText(f.x, f.y - 165, "ВОССТАНОВЛЕН", "#38c6b8", 14);
+    }
+    return;
+  }
   const dist = Math.abs(f.x - opp.x);
   const lvl = f.aiLevel;
   const speed = (225 + lvl * 105) * (f.slowTimer > 0 ? 0.7 : 1);
@@ -1085,9 +1119,13 @@ function updateFight(dt) {
       hideAnnounce();
     }
   } else if (activeFight.phase === "fighting") {
-    activeFight.timer = Math.max(0, activeFight.timer - simDt);
-    if (activeFight.timer <= 0) {
-      onRoundEnd(player.hp >= enemy.hp ? "player" : "enemy");
+    if (activeFight.mode !== "practice") {
+      activeFight.timer = Math.max(0, activeFight.timer - simDt);
+      if (activeFight.timer <= 0) {
+        onRoundEnd(player.hp >= enemy.hp ? "player" : "enemy");
+      }
+    } else {
+      player.magicCharge = Math.min(100, player.magicCharge + simDt * 18);
     }
     if (activeFight.challenge?.id === "lava" && player.onGround) {
       lavaTimer += simDt;
@@ -1195,7 +1233,7 @@ function updateFightHud() {
   const tcRanged = document.querySelector(".tc-ranged");
   if (tcRanged) tcRanged.classList.toggle("cooldown", player.rangedCd > 0);
 
-  $("timerDisplay").textContent = String(Math.ceil(activeFight.timer)).padStart(2, "0");
+  $("timerDisplay").textContent = activeFight.mode === "practice" ? "∞" : String(Math.ceil(activeFight.timer)).padStart(2, "0");
 
   if (player.combo >= 2) {
     $("comboNum").textContent = player.combo;
@@ -1714,6 +1752,7 @@ function openHub() {
   activeFight = null;
   $("titleScreen").classList.add("hidden");
   $("fightHud").classList.add("hidden");
+  $("practiceBar").classList.add("hidden");
   $("resultModal").classList.add("hidden");
   $("hubScreen").classList.remove("hidden");
   renderHub();
@@ -1796,6 +1835,34 @@ function getSlotMeta(slot) {
   return { list: MAGICS, owned: save.ownedMagics, key: "magic" };
 }
 
+function renderPracticeBar() {
+  const wrap = $("practiceWeapons");
+  if (!wrap || !activeFight) return;
+  wrap.innerHTML = WEAPONS.map((w) => {
+    const active = w.id === activeFight.testWeaponId;
+    return `<button class="pw-chip ${active ? "active" : ""}" data-wid="${w.id}" title="${w.name}"><img src="assets/weapons/${w.id}.svg" alt="${w.name}" /></button>`;
+  }).join("");
+  wrap.querySelectorAll(".pw-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wid = btn.dataset.wid;
+      const w = findById(WEAPONS, wid);
+      activeFight.testWeaponId = wid;
+      if (player) {
+        player.weapon = w;
+        player.atk = Math.round(w.dmg * (1 + getUpgradeLevel(w.id) * 0.16) + (save.level - 1) * 2.2);
+        player.crit = clamp(w.crit + (save.weaponEnchant === "precision" ? 0.18 : 0), 0.05, 0.65);
+        addFloatText(player.x, player.y - 160, w.name.toUpperCase(), w.color || "#fff", 16);
+      }
+      sfx.playSwing(1.2);
+      renderPracticeBar();
+    });
+  });
+}
+
+function getItemThumbPath(slot, itemId) {
+  return slot === "weapon" ? `assets/weapons/${itemId}.svg` : `assets/gear/${itemId}.svg`;
+}
+
 function renderArmory() {
   const stats = computePlayerStats();
   const preview = $("csWeaponImg");
@@ -1829,9 +1896,7 @@ function renderArmory() {
     else if (currentSlot === "ranged") statText = `Урон: ${Math.round(item.dmg * (1 + upLvl * 0.16))} • Перезарядка: ${item.cooldown}с`;
     else statText = `Урон: ${Math.round(item.dmg * (1 + upLvl * 0.18))} • ${item.desc}`;
 
-    const thumbHtml = currentSlot === "weapon"
-      ? `<img class="gi-thumb" src="assets/weapons/${item.id}.svg" alt="${item.name}" loading="lazy" />`
-      : "";
+    const thumbHtml = `<img class="gi-thumb" src="${getItemThumbPath(currentSlot, item.id)}" alt="${item.name}" loading="lazy" />`;
 
     return `
       <div class="gear-item ${isEq ? "equipped" : ""}">
@@ -1841,6 +1906,7 @@ function renderArmory() {
           <div class="gi-stats">${statText}</div>
         </div>
         <div class="gi-actions">
+          ${currentSlot === "weapon" ? `<button class="btn btn-teal btn-sm js-test" data-id="${item.id}">Тест</button>` : ""}
           ${isOwned ? `
             <button class="btn btn-gold btn-sm js-upg" data-id="${item.id}" data-cost="${upCost}" ${save.coins < upCost ? "disabled" : ""}>▲ ${upCost}</button>
             <button class="btn ${isEq ? "btn-teal" : "btn-ghost"} btn-sm js-eq" data-id="${item.id}" ${isEq ? "disabled" : ""}>${isEq ? "Надето" : "Надеть"}</button>
@@ -1869,6 +1935,12 @@ function renderArmory() {
       save.equipped[key] = b.dataset.id;
       persistSave();
       renderHub();
+    });
+  });
+
+  document.querySelectorAll(".js-test").forEach((b) => {
+    b.addEventListener("click", () => {
+      startFight("practice", { testWeaponId: b.dataset.id });
     });
   });
 
@@ -1909,6 +1981,22 @@ $("btnPlayBoss").addEventListener("click", () => startFight("boss"));
 
 $("btnResHub").addEventListener("click", () => openHub());
 $("btnPause").addEventListener("click", () => openHub());
+$("btnPracticeDone").addEventListener("click", () => {
+  if (activeFight && activeFight.testWeaponId && save.ownedWeapons.includes(activeFight.testWeaponId)) {
+    save.equipped.weapon = activeFight.testWeaponId;
+    persistSave();
+  }
+  openHub();
+  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+  const armBtn = document.querySelector('.tab-btn[data-tab="armory"]');
+  if (armBtn) armBtn.classList.add("active");
+  $("tab-armory").classList.add("active");
+  renderArmory();
+});
+$("btnTestEquipped").addEventListener("click", () => {
+  startFight("practice", { testWeaponId: save.equipped.weapon });
+});
 
 function syncMuteIcon() {
   const icon = sfx.muted ? ICON_SOUND_OFF : ICON_SOUND_ON;

@@ -116,6 +116,12 @@
         <div id="announceSub" class="announce-sub"></div>
       </div>
 
+      <!-- Practice / Weapon Testing Quick Switcher -->
+      <div id="practiceBar" class="practice-bar hidden">
+        <div id="practiceWeapons" class="practice-weapons"></div>
+        <button id="btnPracticeDone" class="btn btn-teal btn-sm">Выбрать и выйти</button>
+      </div>
+
       <div id="touchControls" class="touch-controls hidden">
         <div class="tc-dpad">
           <button class="tc-btn tc-up" data-dir="up" aria-label="Прыжок">
@@ -303,10 +309,13 @@
                   <div class="enchant-box">
                     <div class="ench-head">
                       <span>Зачарование оружия</span>
-                      <span class="ench-cost">◆ 15</span>
+                      <span class="ench-cost">15 осколков</span>
                     </div>
                     <p class="ench-desc">Наложи случайную руну: Кровотечение, Вампиризм, Оглушение или Ярость крита.</p>
-                    <button id="btnEnchant" class="btn btn-purple btn-sm">Зачаровать (◆ 15)</button>
+                    <div class="enchant-actions">
+                      <button id="btnEnchant" class="btn btn-purple btn-sm">Зачаровать (15)</button>
+                      <button id="btnTestEquipped" class="btn btn-teal btn-sm">Тест в додзё</button>
+                    </div>
                   </div>
                 </div>
               </div>
