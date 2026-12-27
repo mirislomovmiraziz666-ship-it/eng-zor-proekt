@@ -137,6 +137,7 @@ function computePlayerStats() {
 // STATE & INPUT
 // ======================================================
 let screen = "title"; // "title" | "hub" | "fight" | "result"
+let isPaused = false;
 let currentSlot = "weapon";
 let activeFight = null;
 let keys = {};
@@ -182,11 +183,12 @@ window.addEventListener("keydown", (e) => {
   const justPressed = !keys[e.code];
   keys[e.code] = true;
 
-  if (screen === "fight" && justPressed && activeFight && activeFight.phase === "fighting") {
-    handlePlayerActionKey(e.code);
-  }
   if (e.code === "Escape" && screen === "fight") {
-    openHub();
+    togglePause();
+    return;
+  }
+  if (screen === "fight" && !isPaused && justPressed && activeFight && activeFight.phase === "fighting") {
+    handlePlayerActionKey(e.code);
   }
 });
 
@@ -677,8 +679,10 @@ function startFight(mode, options = {}) {
   setupRound(pStats);
 
   screen = "fight";
+  isPaused = false;
   $("titleScreen").classList.add("hidden");
   $("hubScreen").classList.add("hidden");
+  $("pauseModal").classList.add("hidden");
   $("resultModal").classList.add("hidden");
   $("fightHud").classList.remove("hidden");
 
@@ -1919,7 +1923,7 @@ function mainLoop(now) {
   renderBackground(theme, dt);
 
   if (screen === "fight" || screen === "result") {
-    if (screen === "fight") updateFight(dt);
+    if (screen === "fight" && !isPaused) updateFight(dt);
     renderFight();
   }
 
@@ -1931,13 +1935,26 @@ function mainLoop(now) {
 // ======================================================
 function openHub() {
   screen = "hub";
+  isPaused = false;
   activeFight = null;
   $("titleScreen").classList.add("hidden");
   $("fightHud").classList.add("hidden");
   $("practiceBar").classList.add("hidden");
+  $("pauseModal").classList.add("hidden");
   $("resultModal").classList.add("hidden");
   $("hubScreen").classList.remove("hidden");
   renderHub();
+}
+
+function togglePause(forceState) {
+  if (screen !== "fight") return;
+  isPaused = typeof forceState === "boolean" ? forceState : !isPaused;
+  $("pauseModal").classList.toggle("hidden", !isPaused);
+  if (isPaused) {
+    keys = {};
+    if (typeof resetJoystick === "function") resetJoystick();
+    document.querySelectorAll(".tc-btn.active").forEach((b) => b.classList.remove("active"));
+  }
 }
 
 function renderHub() {
@@ -2211,7 +2228,9 @@ $("btnPlayChallenge").addEventListener("click", () => startFight("challenge"));
 $("btnPlayBoss").addEventListener("click", () => startFight("boss"));
 
 $("btnResHub").addEventListener("click", () => openHub());
-$("btnPause").addEventListener("click", () => openHub());
+$("btnPause").addEventListener("click", () => togglePause(true));
+$("btnPauseResume").addEventListener("click", () => togglePause(false));
+$("btnPauseExit").addEventListener("click", () => openHub());
 $("btnPracticeDone").addEventListener("click", () => {
   if (activeFight) {
     if (activeFight.testWeaponId) {
