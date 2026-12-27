@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASH &amp; SHADOW — Пепел и Тень</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <!-- Title Screen -->
+    <div id="titleScreen" class="overlay active">
+      <div class="title-card">
+        <div class="title-kicker">2D SILHOUETTE ACTION RPG</div>
+        <h1 class="title-logo">ASH <span>&amp;</span> SHADOW</h1>
+        <p class="title-sub">Пепел и Тень — 7 глав, 7 мастеров, бесконечный путь воина</p>
+        <div class="title-actions">
+          <button id="btnStart" class="btn btn-primary btn-lg">В БОЙ</button>
+          <button id="btnReset" class="btn btn-ghost" title="Начать заново">Сбросить прогресс</button>
+        </div>
+        <div class="title-controls">
+          <span><b>A / D</b> Движение / Блок</span>
+          <span><b>W</b> Прыжок</span>
+          <span><b>S</b> Присед</span>
+          <span><b>J</b> Оружие</span>
+          <span><b>K</b> Нога</span>
+          <span><b>L</b> Метательное</span>
+          <span><b>U / Space</b> Магия</span>
+          <span><b>Shift</b> Рывок</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Fight HUD -->
+    <div id="fightHud" class="hidden">
+      <div class="hud-top">
+        <div class="fighter-hud player-hud">
+          <div class="fighter-meta">
+            <span id="pName" class="fighter-name">ТЕНЬ</span>
+            <span id="pLevelBadge" class="lvl-badge">Ур. 1</span>
+            <div id="pRounds" class="round-dots"></div>
+          </div>
+          <div class="bar-wrap hp-wrap">
+            <div id="pHpTrail" class="bar-trail"></div>
+            <div id="pHpBar" class="bar-fill hp-fill"></div>
+            <span id="pHpText" class="bar-text">100/100</span>
+          </div>
+          <div class="sub-bars">
+            <div class="bar-wrap magic-wrap">
+              <div id="pMagicBar" class="bar-fill magic-fill"></div>
+              <span class="sub-label">МАГИЯ [U]</span>
+            </div>
+            <div class="bar-wrap ranged-wrap">
+              <div id="pRangedBar" class="bar-fill ranged-fill"></div>
+              <span class="sub-label">БРОСОК [L]</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="timerDisplay" class="timer-box">99</div>
+          <div id="modeBadge" class="mode-badge">ТУРНИР</div>
+          <div class="hud-mini-btns">
+            <button id="btnMute" class="icon-btn" title="Звук">🔊</button>
+            <button id="btnPause" class="icon-btn" title="Пауза / В додзё">✕</button>
+          </div>
+        </div>
+
+        <div class="fighter-hud enemy-hud">
+          <div class="fighter-meta">
+            <div id="eRounds" class="round-dots"></div>
+            <span id="eStyleBadge" class="style-badge">БОЕЦ</span>
+            <span id="eName" class="fighter-name">ВРАГ</span>
+          </div>
+          <div class="bar-wrap hp-wrap">
+            <div id="eHpTrail" class="bar-trail"></div>
+            <div id="eHpBar" class="bar-fill enemy-hp-fill"></div>
+            <span id="eHpText" class="bar-text">100/100</span>
+          </div>
+          <div class="sub-bars">
+            <div class="bar-wrap ranged-wrap">
+              <div id="eRangedBar" class="bar-fill ranged-fill"></div>
+            </div>
+            <div class="bar-wrap magic-wrap">
+              <div id="eMagicBar" class="bar-fill magic-fill enemy-magic"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="comboBox" class="combo-box hidden">
+        <span id="comboNum" class="combo-num">3</span>
+        <span class="combo-lbl">УДАРОВ!</span>
+      </div>
+
+      <div id="modBanner" class="mod-banner hidden"></div>
+
+      <div id="announceBox" class="announce-box hidden">
+        <div id="announceText" class="announce-text">РАУНД 1</div>
+        <div id="announceSub" class="announce-sub"></div>
+      </div>
+
+      <div class="hud-bottom-hint">
+        <span><b>A/D</b> ход • назад=блок</span>
+        <span><b>W</b> прыжок</span>
+        <span><b>S</b> присед</span>
+        <span><b>J</b> оружие</span>
+        <span><b>K</b> нога</span>
+        <span><b>L</b> бросок</span>
+        <span><b>U/Space</b> магия</span>
+        <span><b>Shift</b> рывок</span>
+      </div>
+    </div>
+
+    <!-- Hub / Dojo / Map Overlay -->
+    <div id="hubScreen" class="overlay hidden">
+      <div class="hub-shell">
+        <header class="hub-header">
+          <div class="hub-brand">
+            <span class="brand-dot"></span>
+            <div>
+              <div class="hub-title">ASH &amp; SHADOW</div>
+              <div id="hubActTitle" class="hub-sub">Акт 1 — Ночная деревня</div>
+            </div>
+          </div>
+          <div class="hub-stats">
+            <div class="stat-pill"><span class="stat-lbl">УР.</span><b id="statLevel">1</b></div>
+            <div class="stat-pill stat-xp">
+              <span class="stat-lbl">ОПЫТ</span>
+              <div class="xp-bar"><div id="statXpBar"></div></div>
+            </div>
+            <div class="stat-pill stat-coin">💰 <b id="statCoins">0</b></div>
+            <div class="stat-pill stat-shard">◆ <b id="statShards">0</b></div>
+            <button id="btnHubMute" class="icon-btn" title="Звук">🔊</button>
+          </div>
+        </header>
+
+        <nav class="hub-tabs">
+          <button class="tab-btn active" data-tab="map">🗺 Карта Актов</button>
+          <button class="tab-btn" data-tab="armory">⚔ Арсенал и Прокачка</button>
+          <button class="tab-btn" data-tab="info">📜 Управление</button>
+        </nav>
+
+        <main class="hub-content">
+          <!-- MAP TAB -->
+          <section id="tab-map" class="tab-panel active">
+            <div class="acts-strip" id="actsStrip"></div>
+
+            <div class="act-detail">
+              <div class="act-hero" id="actHero">
+                <div>
+                  <div class="act-hero-kicker" id="actKicker">АКТ 1</div>
+                  <h2 id="actBossTitle">Куро (Ворон)</h2>
+                  <p id="actDesc">Ночная деревня под дождём. Остерегайся быстрых кинжалов и рывков за спину.</p>
+                </div>
+                <div class="act-hero-meta" id="actProgressBadge">Побеждено: 0/12</div>
+              </div>
+
+              <div class="modes-grid">
+                <div class="mode-card" id="cardTournament">
+                  <div class="mc-top">
+                    <span class="mc-tag">ТУРНИР</span>
+                    <span class="mc-prog" id="progTournament">0 / 6</span>
+                  </div>
+                  <h3>Путь бойца</h3>
+                  <p>Серия дуэлей для заработка монет и опыта.</p>
+                  <button class="btn btn-primary btn-sm" id="btnPlayTournament">Начать бой</button>
+                </div>
+
+                <div class="mode-card" id="cardGuards">
+                  <div class="mc-top">
+                    <span class="mc-tag tag-gold">ТЕЛОХРАНИТЕЛИ</span>
+                    <span class="mc-prog" id="progGuards">0 / 3</span>
+                  </div>
+                  <h3 id="guardNextName">Ученик Ворона</h3>
+                  <p id="guardNextDesc">Победи всех 3 стражей, чтобы открыть путь к Боссу.</p>
+                  <button class="btn btn-gold btn-sm" id="btnPlayGuard">Вызов</button>
+                </div>
+
+                <div class="mode-card" id="cardSurvival">
+                  <div class="mc-top">
+                    <span class="mc-tag tag-teal">ВЫЖИВАНИЕ</span>
+                    <span class="mc-prog" id="progSurvival">Рекорд: 0</span>
+                  </div>
+                  <h3>Волны теней</h3>
+                  <p>Одна полоска ХП. Чем дальше зайдёшь — тем больше осколков ◆.</p>
+                  <button class="btn btn-teal btn-sm" id="btnPlaySurvival">В бой</button>
+                </div>
+
+                <div class="mode-card" id="cardChallenge">
+                  <div class="mc-top">
+                    <span class="mc-tag tag-purple">ИСПЫТАНИЕ</span>
+                    <span class="mc-prog" id="progChallenge">0 / 3</span>
+                  </div>
+                  <h3 id="challengeTitle">Пол горит</h3>
+                  <p id="challengeDesc">Особые правила боя за щедрую награду.</p>
+                  <button class="btn btn-purple btn-sm" id="btnPlayChallenge">Принять</button>
+                </div>
+              </div>
+
+              <div class="boss-banner" id="bossBanner">
+                <div>
+                  <div class="boss-kicker">ГЛАВНЫЙ БОСС АКТА</div>
+                  <h3 id="bossBannerName">Куро (Ворон)</h3>
+                  <div id="bossBannerReq" class="boss-req">Победи телохранителей (0/3), чтобы открыть бой</div>
+                </div>
+                <button class="btn btn-crimson btn-lg" id="btnPlayBoss">БИТВА С БОССОМ</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ARMORY TAB -->
+          <section id="tab-armory" class="tab-panel">
+            <div class="armory-layout">
+              <div class="armory-left">
+                <div class="slot-tabs" id="slotTabs">
+                  <button class="slot-btn active" data-slot="weapon">Оружие</button>
+                  <button class="slot-btn" data-slot="armor">Броня</button>
+                  <button class="slot-btn" data-slot="helm">Шлем</button>
+                  <button class="slot-btn" data-slot="ranged">Бросок</button>
+                  <button class="slot-btn" data-slot="magic">Магия</button>
+                </div>
+                <div id="gearList" class="gear-list"></div>
+              </div>
+
+              <div class="armory-right">
+                <div class="summary-card">
+                  <h3>Характеристики Тени</h3>
+                  <div class="char-stats">
+                    <div><span>Макс. ХП</span><b id="csHp">120</b></div>
+                    <div><span>Атака</span><b id="csAtk">18</b></div>
+                    <div><span>Защита</span><b id="csDef">8%</b></div>
+                    <div><span>Шанс крита</span><b id="csCrit">10%</b></div>
+                    <div><span>Зачарование</span><b id="csEnchant">Нет</b></div>
+                  </div>
+                  <div class="enchant-box">
+                    <div class="ench-head">
+                      <span>Зачарование оружия</span>
+                      <span class="ench-cost">◆ 15</span>
+                    </div>
+                    <p class="ench-desc">Наложи случайную руну: Кровотечение, Вампиризм, Оглушение или Ярость крита.</p>
+                    <button id="btnEnchant" class="btn btn-purple btn-sm">Зачаровать (◆ 15)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- INFO TAB -->
+          <section id="tab-info" class="tab-panel">
+            <div class="info-grid">
+              <div class="info-card">
+                <h3>Управление</h3>
+                <ul>
+                  <li><b>A / D</b> (или стрелки ← / →) — движение. Удерживай назад от врага, чтобы <b>автоматически ставить блок</b>.</li>
+                  <li><b>W / ↑</b> — прыжок (в воздухе <b>J</b>/<b>K</b> = удар в прыжке).</li>
+                  <li><b>S / ↓</b> — присед (с <b>K</b> = подсечка, с <b>J</b> = апперкот/нижний удар).</li>
+                  <li><b>J / Z</b> — атака оружием (комбинируется с направлением!).</li>
+                  <li><b>K / X</b> — удар ногой (вертушка, толчок, подсечка).</li>
+                  <li><b>L / C</b> — метательное оружие (перезаряжается автоматически).</li>
+                  <li><b>U / V / Space</b> — стихийная магия (заряжается в бою).</li>
+                  <li><b>Shift</b> — рывок / кувырок за спину (даёт короткую неуязвимость).</li>
+                </ul>
+              </div>
+              <div class="info-card">
+                <h3>Секреты прогрессии</h3>
+                <ul>
+                  <li>В каждом из <b>7 актов</b> есть: Турнир, 3 Телохранителя, Выживание, 3 Испытания и Главный Босс.</li>
+                  <li>Победа над Боссом открывает следующий Акт, новое оружие и даёт режим <b>«Затмение»</b>.</li>
+                  <li>После 7-го Акта открывается <b>«Интерлюдия»</b> — усиленный круг всех боссов!</li>
+                  <li>Прогресс автоматически сохраняется в браузере (<b>localStorage</b>).</li>
+                  <li>Удары в <b>голову</b> наносят повышенный урон и дают шанс крита!</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Fight Result Modal -->
+    <div id="resultModal" class="overlay hidden">
+      <div class="result-card">
+        <div id="resKicker" class="res-kicker">ПОБЕДА</div>
+        <h2 id="resTitle">РАУНД ЗАВЕРШЁН</h2>
+        <div id="resRewards" class="res-rewards"></div>
+        <div id="resActions" class="res-actions">
+          <button id="btnResNext" class="btn btn-primary">Дальше</button>
+          <button id="btnResHub" class="btn btn-ghost">В додзё</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
