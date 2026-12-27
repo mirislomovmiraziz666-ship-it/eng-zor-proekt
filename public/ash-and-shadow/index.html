@@ -116,26 +116,25 @@
         <div id="announceSub" class="announce-sub"></div>
       </div>
 
-      <!-- Practice / Weapon Testing Quick Switcher -->
+      <!-- Practice / Weapon & Magic Testing Quick Switcher -->
       <div id="practiceBar" class="practice-bar hidden">
-        <div id="practiceWeapons" class="practice-weapons"></div>
+        <div class="practice-groups">
+          <div id="practiceWeapons" class="practice-weapons" title="Оружие"></div>
+          <span class="practice-sep"></span>
+          <div id="practiceMagics" class="practice-magics" title="Магия"></div>
+        </div>
         <button id="btnPracticeDone" class="btn btn-teal btn-sm">Выбрать и выйти</button>
       </div>
 
       <div id="touchControls" class="touch-controls hidden">
-        <div class="tc-dpad">
-          <button class="tc-btn tc-up" data-dir="up" aria-label="Прыжок">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 6l7 11H5z"/></svg>
-          </button>
-          <button class="tc-btn tc-left" data-dir="left" aria-label="Назад">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 12l11-7v14z"/></svg>
-          </button>
-          <button class="tc-btn tc-right" data-dir="right" aria-label="Вперёд">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M18 12L7 5v14z"/></svg>
-          </button>
-          <button class="tc-btn tc-down" data-dir="down" aria-label="Присед">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 18L5 7h14z"/></svg>
-          </button>
+        <div id="touchJoystick" class="tc-joystick" aria-label="Джойстик движения">
+          <div class="tc-joy-ring">
+            <span class="joy-tick joy-up"></span>
+            <span class="joy-tick joy-down"></span>
+            <span class="joy-tick joy-left"></span>
+            <span class="joy-tick joy-right"></span>
+            <div id="touchJoyKnob" class="tc-joy-knob"></div>
+          </div>
         </div>
         <div class="tc-actions">
           <button class="tc-btn tc-magic" data-action="magic" aria-label="Магия">

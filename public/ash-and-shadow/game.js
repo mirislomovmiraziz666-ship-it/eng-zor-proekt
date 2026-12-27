@@ -669,6 +669,7 @@ function startFight(mode, options = {}) {
     wave: options.wave || 1,
     carryHp: options.carryHp ?? null,
     testWeaponId: options.testWeaponId || save.equipped.weapon,
+    testMagicId: options.testMagicId || save.equipped.magic,
     enemyConfig
   };
 
@@ -685,7 +686,7 @@ function startFight(mode, options = {}) {
   $("pLevelBadge").textContent = `Ур. ${save.level}`;
   $("eName").textContent = enemyConfig.name.toUpperCase();
   $("eStyleBadge").textContent = enemyConfig.style;
-  $("modeBadge").textContent = mode === "practice" ? "ТЕСТ ОРУЖИЯ" : mode === "boss" ? `АКТ ${act.id} • БОСС` : enemyConfig.style;
+  $("modeBadge").textContent = mode === "practice" ? "ТЕСТ В ДОДЗЁ" : mode === "boss" ? `АКТ ${act.id} • БОСС` : enemyConfig.style;
 
   if (mode === "practice") {
     $("practiceBar").classList.remove("hidden");
@@ -716,6 +717,10 @@ function setupRound(pStats = computePlayerStats()) {
     ? findById(WEAPONS, activeFight.testWeaponId || save.equipped.weapon)
     : challenge?.id === "bare" ? findById(WEAPONS, "fists") : pStats.weapon;
 
+  const pMagic = activeFight.mode === "practice"
+    ? findById(MAGICS, activeFight.testMagicId || save.equipped.magic)
+    : pStats.magic;
+
   player = createFighter({
     id: "player",
     name: "ТЕНЬ",
@@ -730,8 +735,8 @@ function setupRound(pStats = computePlayerStats()) {
     weapon: pWeapon,
     ranged: pStats.ranged,
     rangedDmg: pStats.rangedDmg,
-    magic: pStats.magic,
-    magicDmg: pStats.magicDmg,
+    magic: pMagic,
+    magicDmg: activeFight.mode === "practice" ? Math.round(pMagic.dmg * (1 + getUpgradeLevel(pMagic.id) * 0.18)) : pStats.magicDmg,
     enchant: pStats.enchant,
     eyeColor: "#38e8d6",
     scarfColor: "#e03a3e",
@@ -2013,13 +2018,15 @@ function getSlotMeta(slot) {
 }
 
 function renderPracticeBar() {
-  const wrap = $("practiceWeapons");
-  if (!wrap || !activeFight) return;
-  wrap.innerHTML = WEAPONS.map((w) => {
+  const wWrap = $("practiceWeapons");
+  const mWrap = $("practiceMagics");
+  if (!wWrap || !activeFight) return;
+
+  wWrap.innerHTML = WEAPONS.map((w) => {
     const active = w.id === activeFight.testWeaponId;
     return `<button class="pw-chip ${active ? "active" : ""}" data-wid="${w.id}" title="${w.name}"><img src="assets/weapons/${w.id}.svg" alt="${w.name}" /></button>`;
   }).join("");
-  wrap.querySelectorAll(".pw-chip").forEach((btn) => {
+  wWrap.querySelectorAll(".pw-chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       const wid = btn.dataset.wid;
       const w = findById(WEAPONS, wid);
@@ -2034,6 +2041,28 @@ function renderPracticeBar() {
       renderPracticeBar();
     });
   });
+
+  if (mWrap) {
+    mWrap.innerHTML = MAGICS.map((m) => {
+      const active = m.id === activeFight.testMagicId;
+      return `<button class="pw-chip magic-chip ${active ? "active" : ""}" data-mid="${m.id}" title="Магия: ${m.name}"><img src="assets/gear/${m.id}.svg" alt="${m.name}" /></button>`;
+    }).join("");
+    mWrap.querySelectorAll(".pw-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mid = btn.dataset.mid;
+        const m = findById(MAGICS, mid);
+        activeFight.testMagicId = mid;
+        if (player) {
+          player.magic = m;
+          player.magicDmg = Math.round(m.dmg * (1 + getUpgradeLevel(m.id) * 0.18));
+          player.magicCharge = 100;
+          addFloatText(player.x, player.y - 165, `МАГИЯ: ${m.name.toUpperCase()}`, m.color || "#c084fc", 15);
+        }
+        sfx.playMagic();
+        renderPracticeBar();
+      });
+    });
+  }
 }
 
 function getItemThumbPath(slot, itemId) {
@@ -2083,7 +2112,7 @@ function renderArmory() {
           <div class="gi-stats">${statText}</div>
         </div>
         <div class="gi-actions">
-          ${currentSlot === "weapon" ? `<button class="btn btn-teal btn-sm js-test" data-id="${item.id}">Тест</button>` : ""}
+          ${(currentSlot === "weapon" || currentSlot === "magic") ? `<button class="btn ${currentSlot === "magic" ? "btn-purple" : "btn-teal"} btn-sm js-test" data-slot="${currentSlot}" data-id="${item.id}">Тест</button>` : ""}
           ${isOwned ? `
             <button class="btn btn-gold btn-sm js-upg" data-id="${item.id}" data-cost="${upCost}" ${save.coins < upCost ? "disabled" : ""}>▲ ${upCost}</button>
             <button class="btn ${isEq ? "btn-teal" : "btn-ghost"} btn-sm js-eq" data-id="${item.id}" ${isEq ? "disabled" : ""}>${isEq ? "Надето" : "Надеть"}</button>
@@ -2117,7 +2146,12 @@ function renderArmory() {
 
   document.querySelectorAll(".js-test").forEach((b) => {
     b.addEventListener("click", () => {
-      startFight("practice", { testWeaponId: b.dataset.id });
+      if (b.dataset.slot === "magic") {
+        startFight("practice", { testWeaponId: save.equipped.weapon, testMagicId: b.dataset.id });
+        if (player) player.magicCharge = 100;
+      } else {
+        startFight("practice", { testWeaponId: b.dataset.id, testMagicId: save.equipped.magic });
+      }
     });
   });
 
@@ -2159,8 +2193,13 @@ $("btnPlayBoss").addEventListener("click", () => startFight("boss"));
 $("btnResHub").addEventListener("click", () => openHub());
 $("btnPause").addEventListener("click", () => openHub());
 $("btnPracticeDone").addEventListener("click", () => {
-  if (activeFight && activeFight.testWeaponId && save.ownedWeapons.includes(activeFight.testWeaponId)) {
-    save.equipped.weapon = activeFight.testWeaponId;
+  if (activeFight) {
+    if (activeFight.testWeaponId && save.ownedWeapons.includes(activeFight.testWeaponId)) {
+      save.equipped.weapon = activeFight.testWeaponId;
+    }
+    if (activeFight.testMagicId && save.ownedMagics.includes(activeFight.testMagicId)) {
+      save.equipped.magic = activeFight.testMagicId;
+    }
     persistSave();
   }
   openHub();
@@ -2264,27 +2303,71 @@ const ACTION_KEY_MAP = {
   dash: "ShiftLeft"
 };
 
-document.querySelectorAll(".tc-dpad .tc-btn").forEach((btn) => {
-  const keyCode = DIR_KEY_MAP[btn.dataset.dir];
-  const press = (e) => {
+// Virtual Thumb Joystick (smooth 360° drag for mobile)
+const joystickEl = $("touchJoystick");
+const joyKnobEl = $("touchJoyKnob");
+let joyPointerId = null;
+
+function setJoyDirections(dx, dy, maxR) {
+  const dead = maxR * 0.24;
+  keys["KeyA"] = dx < -dead;
+  keys["KeyD"] = dx > dead;
+  keys["KeyW"] = dy < -maxR * 0.42;
+  keys["KeyS"] = dy > maxR * 0.42;
+}
+
+function resetJoystick() {
+  joyPointerId = null;
+  if (joystickEl) joystickEl.classList.remove("active");
+  if (joyKnobEl) joyKnobEl.style.transform = "translate(0px, 0px)";
+  keys["KeyA"] = false;
+  keys["KeyD"] = false;
+  keys["KeyW"] = false;
+  keys["KeyS"] = false;
+}
+
+function updateJoystickFromEvent(e) {
+  if (!joystickEl || !joyKnobEl) return;
+  const rect = joystickEl.getBoundingClientRect();
+  const cx = rect.left + rect.width * 0.5;
+  const cy = rect.top + rect.height * 0.5;
+  const maxR = rect.width * 0.34;
+  let dx = e.clientX - cx;
+  let dy = e.clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  joyKnobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+  setJoyDirections(dx, dy, maxR);
+}
+
+if (joystickEl) {
+  joystickEl.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     sfx.ensure();
-    keys[keyCode] = true;
-    btn.classList.add("active");
-    if (btn.setPointerCapture) {
-      try { btn.setPointerCapture(e.pointerId); } catch {}
+    joyPointerId = e.pointerId;
+    joystickEl.classList.add("active");
+    if (joystickEl.setPointerCapture) {
+      try { joystickEl.setPointerCapture(e.pointerId); } catch {}
     }
-  };
-  const release = (e) => {
+    updateJoystickFromEvent(e);
+  });
+  joystickEl.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== joyPointerId) return;
     e.preventDefault();
-    keys[keyCode] = false;
-    btn.classList.remove("active");
+    updateJoystickFromEvent(e);
+  });
+  const endJoy = (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    resetJoystick();
   };
-  btn.addEventListener("pointerdown", press);
-  btn.addEventListener("pointerup", release);
-  btn.addEventListener("pointercancel", release);
-  btn.addEventListener("lostpointercapture", release);
-});
+  joystickEl.addEventListener("pointerup", endJoy);
+  joystickEl.addEventListener("pointercancel", endJoy);
+  joystickEl.addEventListener("lostpointercapture", endJoy);
+}
 
 document.querySelectorAll(".tc-actions .tc-btn").forEach((btn) => {
   const keyCode = ACTION_KEY_MAP[btn.dataset.action];
