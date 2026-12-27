@@ -76,8 +76,8 @@
             <button id="btnMute" class="icon-btn" title="Звук" aria-label="Звук">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>
             </button>
-            <button id="btnPause" class="icon-btn" title="Пауза / В додзё" aria-label="В додзё">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            <button id="btnPause" class="icon-btn" title="Пауза" aria-label="Пауза">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
             </button>
           </div>
         </div>
@@ -354,7 +354,7 @@
     </div>
 
     <!-- Pause Modal -->
-    <div id="pauseModal" class="overlay hidden">
+    <div id="pauseModal" class="overlay hidden" style="z-index: 40;">
       <div class="result-card">
         <div class="res-kicker">ПАУЗА</div>
         <h2>Бой приостановлен</h2>
@@ -390,8 +390,8 @@
     </div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="audio.js"></script>
-  <script src="game.js"></script>
+  <script src="data.js?v=2"></script>
+  <script src="audio.js?v=2"></script>
+  <script src="game.js?v=2"></script>
 </body>
 </html>
