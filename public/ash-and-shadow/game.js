@@ -145,6 +145,8 @@ let particles = [];
 let slashArcs = [];
 let floatingTexts = [];
 let projectiles = [];
+let afterimages = [];
+let hitFlashes = [];
 let lightningFlash = 0;
 let lavaTimer = 0;
 let screenShake = 0;
@@ -247,6 +249,7 @@ function createFighter(opts) {
     enchant: opts.enchant || null,
     eyeColor: opts.eyeColor || "#fff",
     scarfColor: opts.scarfColor || "#e03a3e",
+    helmId: opts.helmId || "band",
     aiLevel: opts.aiLevel || 0.45,
     aiCooldown: 0.35,
     aiBlockTimer: 0,
@@ -487,7 +490,16 @@ function applyDamage(attacker, defender, rawDmg, opts = {}) {
       hitstop = isCrit ? 0.085 : 0.045;
       screenShake = Math.max(screenShake, isCrit ? 12 : 6);
       sfx.playHit(dmg > 28, isCrit);
-      spawnBurst(defender.x, defender.y - (isHead ? 124 : 92), isCrit ? "#facc15" : "#ff6b6b", isCrit ? 18 : 11, isCrit ? 290 : 210);
+      const hitY = defender.y - (isHead ? 128 : 96);
+      hitFlashes.push({
+        x: (attacker.x + defender.x) * 0.5 + (defender.x >= attacker.x ? 12 : -12),
+        y: hitY,
+        r: isCrit ? 52 : 34,
+        color: isCrit ? "#fde047" : "#ffffff",
+        life: 0.14,
+        maxLife: 0.14
+      });
+      spawnBurst(defender.x, hitY, isCrit ? "#facc15" : "#ff6b6b", isCrit ? 18 : 11, isCrit ? 290 : 210);
       const label = isCrit ? `КРИТ! -${dmg}` : isHead ? `ГОЛОВА! -${dmg}` : `-${dmg}`;
       addFloatText(defender.x, defender.y - (isHead ? 162 : 140), label, isCrit ? "#facc15" : isHead ? "#ff9f43" : "#ff6b6b", isCrit ? 24 : 18);
     }
@@ -722,7 +734,8 @@ function setupRound(pStats = computePlayerStats()) {
     magicDmg: pStats.magicDmg,
     enchant: pStats.enchant,
     eyeColor: "#38e8d6",
-    scarfColor: "#e03a3e"
+    scarfColor: "#e03a3e",
+    helmId: pStats.helm.id
   });
 
   if (activeFight.mode === "survival" && activeFight.carryHp !== null) {
@@ -749,6 +762,7 @@ function setupRound(pStats = computePlayerStats()) {
     magicDmg: Math.round(ec.atk * 1.9),
     eyeColor: act.eyeColor,
     scarfColor: act.accent,
+    helmId: act.id >= 6 ? "shadow_kabuto" : act.id === 4 ? "ice_crown" : act.id === 3 ? "iron_helm" : act.id === 2 ? "straw" : "band",
     aiLevel: ec.ai
   });
 
@@ -756,6 +770,8 @@ function setupRound(pStats = computePlayerStats()) {
   slashArcs = [];
   particles = [];
   floatingTexts = [];
+  afterimages = [];
+  hitFlashes = [];
   activeFight.timer = 99;
   lavaTimer = 0;
   slowMo = 1;
@@ -930,9 +946,15 @@ function updateFighter(f, opp, dt) {
 
   if (f.state === "dash") {
     f.vx = f.dashDir * 680;
+    if (Math.random() < 0.72) {
+      afterimages.push({ x: f.x, y: f.y, facing: f.facing, color: f.isPlayer ? "rgba(56,232,214,0.26)" : "rgba(244,63,94,0.26)", life: 0.22, maxLife: 0.22 });
+    }
     if (f.stateTimer <= 0) f.state = "idle";
   } else if (f.state === "attack") {
     f.vx *= Math.pow(0.08, dt);
+    if ((f.attackHigh || f.attackType === "air_kick") && Math.random() < 0.42) {
+      afterimages.push({ x: f.x, y: f.y, facing: f.facing, color: f.isPlayer ? "rgba(255,255,255,0.14)" : "rgba(244,63,94,0.18)", life: 0.16, maxLife: 0.16 });
+    }
     const elapsed = f.attackDur - f.stateTimer;
     if (!f.attackHasHit && elapsed >= f.attackHitStart && elapsed <= f.attackHitEnd) {
       const dx = Math.abs(f.x - opp.x);
@@ -1194,6 +1216,16 @@ function updateFight(dt) {
   for (let i = slashArcs.length - 1; i >= 0; i--) {
     slashArcs[i].life -= simDt;
     if (slashArcs[i].life <= 0) slashArcs.splice(i, 1);
+  }
+
+  // Afterimages & hit flashes
+  for (let i = afterimages.length - 1; i >= 0; i--) {
+    afterimages[i].life -= dt;
+    if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+  }
+  for (let i = hitFlashes.length - 1; i >= 0; i--) {
+    hitFlashes[i].life -= dt;
+    if (hitFlashes[i].life <= 0) hitFlashes.splice(i, 1);
   }
 
   // Float texts
@@ -1458,6 +1490,70 @@ function drawLimb(x1, y1, x2, y2, width, color) {
   ctx.stroke();
 }
 
+function drawHelmSilhouette(headX, headY, dir, helmId, bodyColor, eyeColor) {
+  ctx.save();
+  ctx.fillStyle = bodyColor;
+  if (helmId === "straw") {
+    ctx.beginPath();
+    ctx.moveTo(headX - 30, headY - 4);
+    ctx.lineTo(headX, headY - 26);
+    ctx.lineTo(headX + 30, headY - 4);
+    ctx.quadraticCurveTo(headX, headY + 2, headX - 30, headY - 4);
+    ctx.fill();
+  } else if (helmId === "shadow_kabuto") {
+    ctx.beginPath();
+    ctx.moveTo(headX - 20, headY + 2);
+    ctx.lineTo(headX - 18, headY - 16);
+    ctx.lineTo(headX + 18, headY - 16);
+    ctx.lineTo(headX + 20, headY + 2);
+    ctx.closePath();
+    ctx.fill();
+    // Crescent horns
+    ctx.strokeStyle = eyeColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(headX, headY - 14);
+    ctx.quadraticCurveTo(headX - dir * 16, headY - 28, headX - dir * 24, headY - 36);
+    ctx.moveTo(headX, headY - 14);
+    ctx.quadraticCurveTo(headX + dir * 16, headY - 28, headX + dir * 24, headY - 36);
+    ctx.stroke();
+  } else if (helmId === "iron_helm") {
+    ctx.beginPath();
+    ctx.arc(headX, headY - 2, 18, Math.PI, 0);
+    ctx.lineTo(headX + 20, headY + 8);
+    ctx.lineTo(headX - 20, headY + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = eyeColor;
+    ctx.beginPath();
+    ctx.moveTo(headX + dir * 2, headY - 14);
+    ctx.lineTo(headX + dir * 12, headY - 30);
+    ctx.lineTo(headX + dir * 10, headY - 12);
+    ctx.closePath();
+    ctx.fill();
+  } else if (helmId === "ice_crown") {
+    ctx.fillStyle = "#7dd3fc";
+    ctx.beginPath();
+    ctx.moveTo(headX - 16, headY - 8);
+    ctx.lineTo(headX - 12, headY - 28);
+    ctx.lineTo(headX - 4, headY - 14);
+    ctx.lineTo(headX, headY - 32);
+    ctx.lineTo(headX + 4, headY - 14);
+    ctx.lineTo(headX + 12, headY - 28);
+    ctx.lineTo(headX + 16, headY - 8);
+    ctx.closePath();
+    ctx.fill();
+  } else if (helmId === "band") {
+    ctx.strokeStyle = eyeColor;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(headX - 15, headY - 6);
+    ctx.lineTo(headX + 15, headY - 6);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawWeapon(handX, handY, angle, weapon, facing) {
   ctx.save();
   ctx.translate(handX, handY);
@@ -1563,55 +1659,103 @@ function drawFighter(f) {
     shoulderX += lean;
   }
 
-  // Legs
-  const swing = f.state === "walk" ? Math.sin(f.walkCycle) * 24 : 0;
+  // Legs (articulated 2-segment martial arts stance)
+  const swing = f.state === "walk" ? Math.sin(f.walkCycle) * 26 : 0;
   const kickExt = f.state === "attack" && (f.attackType === "kick" || f.attackType === "air_kick");
   const sweepExt = f.state === "attack" && f.attackType === "sweep";
 
   if (kickExt) {
-    drawLimb(hipX, hipY, hipX - dir * 18, f.y - 16, 15, bodyColor);
-    drawLimb(hipX, hipY, hipX + dir * 68, f.y - (f.attackType === "air_kick" ? 64 : 96), 16, bodyColor);
+    // Planted back leg (bent)
+    drawLimb(hipX, hipY, hipX - dir * 10, f.y - 36, 15, bodyColor);
+    drawLimb(hipX - dir * 10, f.y - 36, hipX - dir * 20, f.y - 4, 12, bodyColor);
+    // Extended kicking leg
+    const kTargetY = f.y - (f.attackType === "air_kick" ? 68 : 102);
+    drawLimb(hipX, hipY, hipX + dir * 34, (hipY + kTargetY) * 0.5, 16, bodyColor);
+    drawLimb(hipX + dir * 34, (hipY + kTargetY) * 0.5, hipX + dir * 74, kTargetY, 13, bodyColor);
   } else if (sweepExt) {
-    drawLimb(hipX, hipY + 18, hipX - dir * 20, f.y - 8, 15, bodyColor);
-    drawLimb(hipX, hipY + 18, hipX + dir * 74, f.y - 12, 16, bodyColor);
+    drawLimb(hipX, hipY + 18, hipX - dir * 18, f.y - 24, 15, bodyColor);
+    drawLimb(hipX - dir * 18, f.y - 24, hipX - dir * 26, f.y - 4, 12, bodyColor);
+    drawLimb(hipX, hipY + 18, hipX + dir * 40, f.y - 14, 15, bodyColor);
+    drawLimb(hipX + dir * 40, f.y - 14, hipX + dir * 78, f.y - 8, 12, bodyColor);
+  } else if (!f.onGround) {
+    // Flying tucked jump stance
+    drawLimb(hipX, hipY, hipX - dir * 18, hipY + 22, 15, bodyColor);
+    drawLimb(hipX - dir * 18, hipY + 22, hipX - dir * 28, hipY + 42, 12, bodyColor);
+    drawLimb(hipX, hipY, hipX + dir * 24, hipY + 16, 15, bodyColor);
+    drawLimb(hipX + dir * 24, hipY + 16, hipX + dir * 14, hipY + 42, 12, bodyColor);
   } else {
-    drawLimb(hipX, hipY, hipX - dir * 15 - swing, f.y - 4, 15, bodyColor);
-    drawLimb(hipX, hipY, hipX + dir * 16 + swing, f.y - 4, 15, bodyColor);
+    // Wide Shadow Fight 2 fighting stance
+    const backFootX = hipX - dir * (22 + swing * 0.8);
+    const frontFootX = hipX + dir * (24 + swing * 0.8);
+    const backKneeX = (hipX + backFootX) * 0.5 + dir * 6;
+    const frontKneeX = (hipX + frontFootX) * 0.5 + dir * 10;
+    const kneeY = hipY + (f.y - hipY) * 0.48;
+    drawLimb(hipX, hipY, backKneeX, kneeY, 15, bodyColor);
+    drawLimb(backKneeX, kneeY, backFootX, f.y - 3, 12, bodyColor);
+    drawLimb(hipX, hipY, frontKneeX, kneeY, 15, bodyColor);
+    drawLimb(frontKneeX, kneeY, frontFootX, f.y - 3, 12, bodyColor);
   }
 
-  // Torso
-  drawLimb(hipX, hipY, shoulderX, shoulderY, 24, bodyColor);
+  // Tapered SF2 torso (broad shoulders, narrow waist)
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath();
+  ctx.moveTo(shoulderX - dir * 15, shoulderY - 4);
+  ctx.lineTo(shoulderX + dir * 16, shoulderY - 4);
+  ctx.lineTo(hipX + dir * 11, hipY + 4);
+  ctx.lineTo(hipX - dir * 11, hipY + 4);
+  ctx.closePath();
+  ctx.fill();
 
-  // Arms & weapon
+  // Subtle shoulder rim
+  ctx.strokeStyle = f.isPlayer ? "rgba(56,232,214,0.28)" : "rgba(255,92,92,0.25)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Articulated 2-segment arms & weapon
   let handX = shoulderX + dir * 32;
-  let handY = shoulderY + 16;
+  let handY = shoulderY + 18;
+  let elbowX = shoulderX + dir * 14;
+  let elbowY = shoulderY + 26;
   let wAngle = dir === 1 ? -0.35 : Math.PI + 0.35;
 
   if (f.state === "block") {
-    handX = shoulderX + dir * 22;
-    handY = shoulderY - 8;
-    wAngle = dir === 1 ? -1.25 : Math.PI + 1.25;
+    elbowX = shoulderX + dir * 18;
+    elbowY = shoulderY + 14;
+    handX = shoulderX + dir * 24;
+    handY = shoulderY - 12;
+    wAngle = dir === 1 ? -1.3 : Math.PI + 1.3;
   } else if (f.state === "attack" && f.attackType && f.attackType.includes("weapon")) {
     const p = 1 - f.stateTimer / Math.max(0.01, f.attackDur);
-    handX = shoulderX + dir * (28 + Math.sin(p * Math.PI) * 44);
-    handY = shoulderY + (f.attackLow ? 30 : f.attackHigh ? -14 : 6);
-    wAngle = dir === 1 ? (-1.4 + p * 2.1) : (Math.PI + 1.4 - p * 2.1);
+    handX = shoulderX + dir * (30 + Math.sin(p * Math.PI) * 48);
+    handY = shoulderY + (f.attackLow ? 32 : f.attackHigh ? -16 : 6);
+    elbowX = (shoulderX + handX) * 0.5;
+    elbowY = (shoulderY + handY) * 0.5 + 8;
+    wAngle = dir === 1 ? (-1.45 + p * 2.2) : (Math.PI + 1.45 - p * 2.2);
   }
 
-  drawLimb(shoulderX, shoulderY + 4, shoulderX - dir * 18, shoulderY + 26, 11, bodyColor);
-  drawLimb(shoulderX, shoulderY + 4, handX, handY, 12, bodyColor);
+  // Back guard arm
+  drawLimb(shoulderX - dir * 6, shoulderY + 4, shoulderX - dir * 20, shoulderY + 20, 11, bodyColor);
+  drawLimb(shoulderX - dir * 20, shoulderY + 20, shoulderX - dir * 4, shoulderY + 30, 9, bodyColor);
+  // Front weapon arm
+  drawLimb(shoulderX + dir * 4, shoulderY + 4, elbowX, elbowY, 12, bodyColor);
+  drawLimb(elbowX, elbowY, handX, handY, 10, bodyColor);
   drawWeapon(handX, handY, wAngle, f.weapon, dir);
 
   // Head
   const headX = shoulderX + dir * 4;
   ctx.fillStyle = bodyColor;
   ctx.beginPath();
-  ctx.arc(headX, headY, 16, 0, Math.PI * 2);
+  ctx.arc(headX, headY, 15.5, 0, Math.PI * 2);
   ctx.fill();
+
+  // Equipped helm/hat silhouette
+  drawHelmSilhouette(headX, headY, dir, f.helmId, bodyColor, f.eyeColor);
 
   // Subtle rim highlight so fighter pops on dark backgrounds
   ctx.strokeStyle = f.isPlayer ? "rgba(56, 232, 214, 0.35)" : "rgba(255, 92, 92, 0.32)";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(headX, headY, 15.5, 0, Math.PI * 2);
   ctx.stroke();
 
   // Glowing eye
@@ -1657,8 +1801,41 @@ function renderFight() {
     ctx.restore();
   });
 
+  // Dash / Strike Afterimages (SF2 motion trails)
+  afterimages.forEach((ai) => {
+    const t = clamp(ai.life / ai.maxLife, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = t * 0.55;
+    ctx.fillStyle = ai.color;
+    ctx.beginPath();
+    ctx.ellipse(ai.x, ai.y - 78, 22, 60, ai.facing * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
   if (player) drawFighter(player);
   if (enemy) drawFighter(enemy);
+
+  // Impact Star Flashes on Hit
+  hitFlashes.forEach((hf) => {
+    const t = clamp(hf.life / hf.maxLife, 0, 1);
+    ctx.save();
+    ctx.translate(hf.x, hf.y);
+    ctx.globalAlpha = t;
+    ctx.fillStyle = hf.color;
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const ang = (k * Math.PI) / 4;
+      const rad = k % 2 === 0 ? hf.r * (1.2 - t * 0.35) : hf.r * 0.24;
+      const px = Math.cos(ang) * rad;
+      const py = Math.sin(ang) * rad;
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
 
   // Projectiles
   projectiles.forEach((p) => {
