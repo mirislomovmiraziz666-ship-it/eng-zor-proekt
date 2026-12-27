@@ -2113,6 +2113,9 @@ function renderArmory() {
         </div>
         <div class="gi-actions">
           ${(currentSlot === "weapon" || currentSlot === "magic") ? `<button class="btn ${currentSlot === "magic" ? "btn-purple" : "btn-teal"} btn-sm js-test" data-slot="${currentSlot}" data-id="${item.id}">Тест</button>` : ""}
+          ${(currentSlot === "weapon" || currentSlot === "magic") && !isOwned ? `
+            <button class="btn btn-gold btn-sm js-select-free" data-slot="${currentSlot}" data-id="${item.id}">Выбрать</button>
+          ` : ""}
           ${isOwned ? `
             <button class="btn btn-gold btn-sm js-upg" data-id="${item.id}" data-cost="${upCost}" ${save.coins < upCost ? "disabled" : ""}>▲ ${upCost}</button>
             <button class="btn ${isEq ? "btn-teal" : "btn-ghost"} btn-sm js-eq" data-id="${item.id}" ${isEq ? "disabled" : ""}>${isEq ? "Надето" : "Надеть"}</button>
@@ -2139,6 +2142,23 @@ function renderArmory() {
   document.querySelectorAll(".js-eq").forEach((b) => {
     b.addEventListener("click", () => {
       save.equipped[key] = b.dataset.id;
+      sfx.playBuy();
+      persistSave();
+      renderHub();
+    });
+  });
+
+  document.querySelectorAll(".js-select-free").forEach((b) => {
+    b.addEventListener("click", () => {
+      const id = b.dataset.id;
+      if (b.dataset.slot === "magic") {
+        if (!save.ownedMagics.includes(id)) save.ownedMagics.push(id);
+        save.equipped.magic = id;
+      } else {
+        if (!save.ownedWeapons.includes(id)) save.ownedWeapons.push(id);
+        save.equipped.weapon = id;
+      }
+      sfx.playBuy();
       persistSave();
       renderHub();
     });
@@ -2194,10 +2214,16 @@ $("btnResHub").addEventListener("click", () => openHub());
 $("btnPause").addEventListener("click", () => openHub());
 $("btnPracticeDone").addEventListener("click", () => {
   if (activeFight) {
-    if (activeFight.testWeaponId && save.ownedWeapons.includes(activeFight.testWeaponId)) {
+    if (activeFight.testWeaponId) {
+      if (!save.ownedWeapons.includes(activeFight.testWeaponId)) {
+        save.ownedWeapons.push(activeFight.testWeaponId);
+      }
       save.equipped.weapon = activeFight.testWeaponId;
     }
-    if (activeFight.testMagicId && save.ownedMagics.includes(activeFight.testMagicId)) {
+    if (activeFight.testMagicId) {
+      if (!save.ownedMagics.includes(activeFight.testMagicId)) {
+        save.ownedMagics.push(activeFight.testMagicId);
+      }
       save.equipped.magic = activeFight.testMagicId;
     }
     persistSave();
