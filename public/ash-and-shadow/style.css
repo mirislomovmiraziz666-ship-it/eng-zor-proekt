@@ -440,6 +440,23 @@ html, body {
   display: flex;
   gap: 6px;
   margin-top: 2px;
+  align-items: center;
+}
+
+.pause-btn-pill {
+  width: auto !important;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 11px !important;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(224, 58, 62, 0.28);
+  border-color: rgba(255, 130, 134, 0.55);
+  color: #fff;
+}
+
+.pause-btn-pill:hover {
+  background: rgba(224, 58, 62, 0.52);
 }
 
 .combo-box {
