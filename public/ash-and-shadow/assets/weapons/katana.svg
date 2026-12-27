@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#3b2f1d"/>
+      <stop offset="100%" stop-color="#110e12"/>
+    </radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="40%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="120" rx="12" fill="url(#bg)"/>
+  <circle cx="84" cy="58" r="46" fill="#fbbf24" opacity="0.1"/>
+  <g transform="translate(80,62) rotate(-26)">
+    <!-- Handle -->
+    <rect x="-66" y="-5" width="38" height="10" rx="2" fill="#18181b" stroke="#09090b" stroke-width="2"/>
+    <path d="M-60 -5 L-54 5 L-48 -5 L-42 5 L-36 -5 L-30 5" stroke="#dc2626" stroke-width="2.6" fill="none"/>
+    <!-- Tsuba guard -->
+    <rect x="-29" y="-14" width="6" height="28" rx="3" fill="url(#gold)" stroke="#451a03" stroke-width="1.5"/>
+    <!-- Curved Katana Blade -->
+    <path d="M-23 -5 Q30 -10 72 -13 L78 -7 Q30 3 -23 5 Z" fill="url(#steel)" stroke="#27272a" stroke-width="1.6"/>
+    <path d="M-22 2 Q28 -1 75 -8" stroke="#ffffff" stroke-width="1.4" fill="none" opacity="0.9"/>
+  </g>
+</svg>

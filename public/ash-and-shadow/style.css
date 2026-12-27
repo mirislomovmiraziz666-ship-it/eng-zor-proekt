@@ -873,11 +873,38 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--panel-2);
+}
+
+.gi-thumb {
+  width: 78px;
+  height: 58px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #0d0c14;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.gi-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.summary-weapon-preview {
+  width: 100%;
+  height: 112px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  margin-bottom: 12px;
+  display: block;
+  background: #0d0c14;
 }
 
 .gear-item.equipped {
@@ -1266,6 +1293,8 @@ html, body {
   .boss-banner { padding: 10px 14px; }
   .boss-banner h3 { font-size: 17px; }
   .gear-list { max-height: 220px; }
+  .gi-thumb { width: 64px; height: 48px; }
+  .summary-weapon-preview { height: 78px; }
   .result-card { padding: 18px 20px; }
   .result-card h2 { font-size: 20px; }
   .res-rewards { margin: 10px 0 14px; }

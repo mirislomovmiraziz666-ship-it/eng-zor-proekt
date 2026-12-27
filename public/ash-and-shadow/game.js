@@ -1798,6 +1798,11 @@ function getSlotMeta(slot) {
 
 function renderArmory() {
   const stats = computePlayerStats();
+  const preview = $("csWeaponImg");
+  if (preview) {
+    preview.src = `assets/weapons/${stats.weapon.id}.svg`;
+    preview.alt = stats.weapon.name;
+  }
   $("csHp").textContent = stats.maxHp;
   $("csAtk").textContent = stats.atk;
   $("csDef").textContent = `${Math.round(stats.def * 100)}%`;
@@ -1824,8 +1829,13 @@ function renderArmory() {
     else if (currentSlot === "ranged") statText = `Урон: ${Math.round(item.dmg * (1 + upLvl * 0.16))} • Перезарядка: ${item.cooldown}с`;
     else statText = `Урон: ${Math.round(item.dmg * (1 + upLvl * 0.18))} • ${item.desc}`;
 
+    const thumbHtml = currentSlot === "weapon"
+      ? `<img class="gi-thumb" src="assets/weapons/${item.id}.svg" alt="${item.name}" loading="lazy" />`
+      : "";
+
     return `
       <div class="gear-item ${isEq ? "equipped" : ""}">
+        ${thumbHtml}
         <div class="gi-info">
           <h4>${item.name} ${upLvl > 0 ? `<span class="gi-lvl">+${upLvl}</span>` : ""} ${lockedByAct ? `<span class="gi-lvl">Акт ${item.act}</span>` : ""}</h4>
           <div class="gi-stats">${statText}</div>

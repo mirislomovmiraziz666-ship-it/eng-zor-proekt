@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#361c5c"/>
+      <stop offset="100%" stop-color="#0d0718"/>
+    </radialGradient>
+    <linearGradient id="rod" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e9d5ff"/>
+      <stop offset="50%" stop-color="#9333ea"/>
+      <stop offset="100%" stop-color="#3b0764"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="120" rx="12" fill="url(#bg)"/>
+  <circle cx="80" cy="60" r="46" fill="#c084fc" opacity="0.16"/>
+  <!-- Lightning chain -->
+  <path d="M62 28 Q80 14 98 28" fill="none" stroke="#f0abfc" stroke-width="3.5" stroke-dasharray="6 4"/>
+  <!-- Left stick -->
+  <g transform="translate(52,66) rotate(-18)">
+    <rect x="-8" y="-38" width="16" height="72" rx="6" fill="url(#rod)" stroke="#1e1b4b" stroke-width="2"/>
+    <rect x="-8" y="-38" width="16" height="12" rx="3" fill="#e9d5ff"/>
+    <rect x="-8" y="18" width="16" height="10" fill="#fde68a" opacity="0.8"/>
+  </g>
+  <!-- Right stick -->
+  <g transform="translate(108,66) rotate(18)">
+    <rect x="-8" y="-38" width="16" height="72" rx="6" fill="url(#rod)" stroke="#1e1b4b" stroke-width="2"/>
+    <rect x="-8" y="-38" width="16" height="12" rx="3" fill="#e9d5ff"/>
+    <rect x="-8" y="18" width="16" height="10" fill="#fde68a" opacity="0.8"/>
+  </g>
+</svg>

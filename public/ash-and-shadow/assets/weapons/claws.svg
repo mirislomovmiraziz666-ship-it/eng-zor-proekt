@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#4c1222"/>
+      <stop offset="100%" stop-color="#110409"/>
+    </radialGradient>
+    <linearGradient id="claw" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fecdd3"/>
+      <stop offset="45%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="120" rx="12" fill="url(#bg)"/>
+  <circle cx="88" cy="58" r="46" fill="#f43f5e" opacity="0.16"/>
+  <g transform="translate(64,62) rotate(-18)">
+    <!-- Gauntlet -->
+    <rect x="-36" y="-22" width="38" height="44" rx="10" fill="#1f1218" stroke="#fb7185" stroke-width="2"/>
+    <!-- 3 curved crimson claws -->
+    <path d="M0 -18 Q36 -22 68 -10 Q38 -6 0 -8 Z" fill="url(#claw)" stroke="#4c0519" stroke-width="1.5"/>
+    <path d="M2 -4 Q42 -6 76 6 Q40 10 2 6 Z" fill="url(#claw)" stroke="#4c0519" stroke-width="1.5"/>
+    <path d="M0 10 Q34 10 64 22 Q32 24 0 18 Z" fill="url(#claw)" stroke="#4c0519" stroke-width="1.5"/>
+  </g>
+</svg>

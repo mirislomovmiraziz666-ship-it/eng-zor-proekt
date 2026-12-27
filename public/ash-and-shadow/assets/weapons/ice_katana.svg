@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#173a5e"/>
+      <stop offset="100%" stop-color="#071221"/>
+    </radialGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="45%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="120" rx="12" fill="url(#bg)"/>
+  <circle cx="88" cy="54" r="46" fill="#38bdf8" opacity="0.16"/>
+  <g transform="translate(80,62) rotate(-26)">
+    <rect x="-66" y="-5" width="38" height="10" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+    <path d="M-60 -5 L-54 5 L-48 -5 L-42 5 L-36 -5 L-30 5" stroke="#bae6fd" stroke-width="2.2" fill="none"/>
+    <polygon points="-28,-16 -22,-16 -20,0 -22,16 -28,16 -30,0" fill="#bae6fd" stroke="#0369a1" stroke-width="1.5"/>
+    <path d="M-21 -6 Q32 -11 74 -15 L80 -8 Q32 4 -21 6 Z" fill="url(#ice)" stroke="#075985" stroke-width="1.5"/>
+    <path d="M-18 2 Q30 -1 76 -9" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.95"/>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#450a1f"/>
+      <stop offset="55%" stop-color="#190418"/>
+      <stop offset="100%" stop-color="#050208"/>
+    </radialGradient>
+    <linearGradient id="voidBlade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0f0714"/>
+      <stop offset="65%" stop-color="#3b0726"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#fff1f2"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="120" rx="12" fill="url(#bg)"/>
+  <circle cx="88" cy="56" r="48" fill="#f43f5e" opacity="0.24"/>
+  <g transform="translate(80,62) rotate(-26)">
+    <rect x="-68" y="-5" width="38" height="10" rx="2" fill="#09030b" stroke="#f43f5e" stroke-width="1.6"/>
+    <!-- Winged Shadow Guard -->
+    <polygon points="-32,-20 -20,-8 -16,0 -20,8 -32,20 -28,0" fill="#f43f5e" stroke="#4c0519" stroke-width="1.5"/>
+    <!-- Shadow Blade -->
+    <path d="M-20 -7 Q28 -14 78 -16 L84 -6 Q34 8 -20 7 Z" fill="url(#voidBlade)" stroke="#fb7185" stroke-width="2"/>
+    <path d="M-16 3 Q32 0 80 -8" stroke="url(#edge)" stroke-width="2.2" fill="none"/>
+    <circle cx="18" cy="-4" r="2.2" fill="#ffe4e6"/>
+    <circle cx="44" cy="-7" r="1.8" fill="#fda4af"/>
+  </g>
+</svg>
